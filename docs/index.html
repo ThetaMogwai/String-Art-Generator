@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>String Art Generator — Radon Transform</title>
+  <meta name="description" content="Interactive String Art generator using the Radon transform and residual sinogram analysis. Runs 100% in your browser — no upload, no Python required.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23ffffff' stroke='%230a0d12' stroke-width='4'/%3E%3Cg stroke='%230a0d12' stroke-opacity='0.45' stroke-width='1.5'%3E%3Cline x1='32' y1='4' x2='10' y2='50'/%3E%3Cline x1='32' y1='4' x2='54' y2='50'/%3E%3Cline x1='6' y1='24' x2='58' y2='40'/%3E%3Cline x1='58' y1='24' x2='6' y2='40'/%3E%3Cline x1='14' y1='10' x2='50' y2='54'/%3E%3Cline x1='50' y1='10' x2='14' y2='54'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div>
+        <h1>String Art Generator</h1>
+        <p class="subtitle">Radon transform &amp; residual sinogram · runs locally in your browser</p>
+      </div>
+    </div>
+    <a class="repo-link" href="https://github.com/ThetaMogwai/String-Art-Generator" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+        <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/>
+      </svg>
+      <span>GitHub</span>
+    </a>
+  </header>
+
+  <main class="workspace">
+    <aside class="sidebar" aria-label="Generator settings">
+      <!-- Image Input -->
+      <section class="panel-section">
+        <label class="section-label">Image</label>
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop an image or click to browse">
+          <input id="fileInput" type="file" accept="image/*" hidden>
+          <div id="dropPrompt" class="drop-prompt">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <span class="drop-title">Drop an image here</span>
+            <span class="drop-hint">or click to browse · stays on your device</span>
+          </div>
+          <div id="filePreview" class="file-preview hidden">
+            <img id="thumbImg" alt="Uploaded image preview">
+            <div class="file-meta">
+              <span id="fileName" class="file-name"></span>
+              <span id="fileDims" class="file-dims"></span>
+            </div>
+            <button id="changeImageBtn" class="ghost-btn" type="button">Change</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Generation Settings -->
+      <section class="panel-section">
+        <div class="section-label">Generation</div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <span>Color mode</span>
+          </div>
+          <div class="segmented" role="radiogroup" aria-label="Color mode">
+            <button type="button" class="seg-btn active" data-color="L" role="radio" aria-checked="true">L (B&amp;W)</button>
+            <button type="button" class="seg-btn" data-color="RGB" role="radio" aria-checked="false">RGB</button>
+            <button type="button" class="seg-btn" data-color="CMYK" role="radio" aria-checked="false">CMYK</button>
+          </div>
+        </div>
+
+        <div class="control-group switch-row" id="invertRow">
+          <div>
+            <label for="invertInput">Invert grayscale</label>
+            <span class="control-hint" id="invertHint">Dark areas become dense threads</span>
+          </div>
+          <label class="switch">
+            <input id="invertInput" type="checkbox" checked>
+            <span class="slider-toggle"></span>
+          </label>
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="imageSizeInput">Image size</label>
+            <output id="imageSizeOut" for="imageSizeInput">200 px</output>
+          </div>
+          <input id="imageSizeInput" type="range" min="80" max="320" step="10" value="200">
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="nProjectionsInput">Projections (angles)</label>
+            <output id="nProjectionsOut" for="nProjectionsInput">180</output>
+          </div>
+          <input id="nProjectionsInput" type="range" min="60" max="360" step="10" value="180">
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="nLinesInput">Number of lines</label>
+            <output id="nLinesOut" for="nLinesInput">6,000</output>
+          </div>
+          <input id="nLinesInput" type="range" min="500" max="20000" step="500" value="6000">
+        </div>
+
+        <div class="control-group hidden" id="contrastGroup">
+          <div class="control-header">
+            <label for="contrastInput">Black contrast (CMYK)</label>
+            <output id="contrastOut" for="contrastInput">2.0</output>
+          </div>
+          <input id="contrastInput" type="range" min="0.5" max="3.0" step="0.1" value="2.0">
+        </div>
+
+        <button id="generateBtn" class="primary-btn" type="button" disabled>
+          Generate String Art
+        </button>
+
+        <div id="progressWrap" class="progress-wrap hidden" aria-live="polite">
+          <div class="progress-text">
+            <span id="statusText">Ready</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="progressBar" class="progress-bar"></div>
+          </div>
+        </div>
+        <div id="errorBox" class="error-box hidden" role="alert"></div>
+      </section>
+
+      <!-- Display Settings (Instant redraw) -->
+      <section class="panel-section">
+        <div class="section-label">Display <span class="label-note">instant</span></div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="alphaInput">Line opacity</label>
+            <output id="alphaOut" for="alphaInput">0.25</output>
+          </div>
+          <input id="alphaInput" type="range" min="0.05" max="0.80" step="0.01" value="0.25">
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="lineWidthInput">Line width</label>
+            <output id="lineWidthOut" for="lineWidthInput">0.40</output>
+          </div>
+          <input id="lineWidthInput" type="range" min="0.15" max="1.60" step="0.05" value="0.40">
+        </div>
+
+        <div class="control-group switch-row">
+          <div>
+            <label for="reverseOrderInput">Reverse draw order</label>
+            <span class="control-hint">Keep strongest lines on top</span>
+          </div>
+          <label class="switch">
+            <input id="reverseOrderInput" type="checkbox" checked>
+            <span class="slider-toggle"></span>
+          </label>
+        </div>
+
+        <div class="control-group switch-row hidden" id="logScaleRow">
+          <div>
+            <label for="logScaleInput">Log scale sinogram</label>
+            <span class="control-hint">Boost faint projections</span>
+          </div>
+          <label class="switch">
+            <input id="logScaleInput" type="checkbox">
+            <span class="slider-toggle"></span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Export -->
+      <section class="panel-section export-section">
+        <div class="section-label">Export</div>
+        <div class="export-row">
+          <button id="exportPngBtn" class="secondary-btn" type="button" disabled>Download PNG</button>
+          <button id="exportSvgBtn" class="secondary-btn" type="button" disabled>Download SVG</button>
+        </div>
+      </section>
+    </aside>
+
+    <section class="stage" aria-label="Preview area">
+      <div class="stage-toolbar">
+        <div class="view-tabs" role="tablist" aria-label="Visualization mode">
+          <button type="button" class="tab-btn active" data-view="string_art" role="tab" aria-selected="true">String Art</button>
+          <button type="button" class="tab-btn" data-view="comparison" role="tab" aria-selected="false">Comparison</button>
+          <button type="button" class="tab-btn" data-view="sinogram" role="tab" aria-selected="false">Sinogram</button>
+        </div>
+        <div id="statsBar" class="stats-bar">
+          <span>Drop an image to begin</span>
+        </div>
+      </div>
+
+      <div class="canvas-container" id="canvasContainer">
+        <div id="emptyState" class="empty-state">
+          <div class="empty-ring" aria-hidden="true"></div>
+          <p>Drop or select an image in the panel to start generating string art.</p>
+          <span class="empty-sub">All processing runs locally in your browser via a Web Worker.</span>
+        </div>
+        <canvas id="outputCanvas" class="output-canvas hidden"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
